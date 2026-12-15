@@ -55,7 +55,7 @@
 
 <h1>MediaForge</h1>
 <p>
-  <strong>MediaForge</strong> is an NVDA add-on that helps screen reader users download media, work with audio and video files, and manage output folders through keyboard-accessible dialogs. Background workers handle network and media tasks so NVDA remains responsive.
+  <strong>MediaForge</strong> is an NVDA add-on that helps screen reader users download media, work with audio and video files, extract subtitles or transcripts, and manage output folders through keyboard-accessible dialogs. Background workers handle network and media tasks so NVDA remains responsive.
 </p>
 
 <p>
@@ -67,8 +67,8 @@
 <h2>Main Menu &amp; Features</h2>
 <ul>
   <li><strong>Download Video / Audio &amp; Playlist:</strong> Inspects single items or playlists from supported sites, downloads <strong>MP4</strong> (auto best, 1080p, 720p, or 480p) or <strong>MP3</strong> (320 kbps, 192 kbps, or 128 kbps), and sorts files into <code>video</code> or <code>audio</code> subfolders (with playlist subfolders when playlist mode is enabled).</li>
-  <li><strong>Audio &amp; Video Utilities:</strong> Extracts audio (MP3 or WAV), trims clips using start and end times or sliders with start/end preview playback, normalizes volume, and converts MP3 bitrates.</li>
-  <li><strong>Download Subtitles / Transcript:</strong> Reserved menu entry for subtitle and transcript downloading in upcoming releases.</li>
+  <li><strong>Audio &amp; Video Utilities:</strong> Extracts audio (MP3 or WAV), trims clips using start and end times or sliders with full selection preview playback, detects total media duration, normalizes volume, and converts MP3 bitrates.</li>
+  <li><strong>Download Subtitles / Transcript:</strong> Inspects available subtitle or caption languages (including auto-generated captions) and downloads them as <code>.srt</code>, <code>.vtt</code>, or cleaned plain-text transcripts (<code>.txt</code>) into <code>Downloads\MediaForge\subtitles</code>.</li>
   <li><strong>Open Output Folder:</strong> Opens the default or last used output directory directly in File Explorer.</li>
 </ul>
 
@@ -82,35 +82,36 @@
 
 <h2>Required External Tools (yt-dlp and FFmpeg)</h2>
 <p>
-  MediaForge relies on <strong>yt-dlp</strong> to fetch media metadata and download streams, and <strong>FFmpeg</strong> to merge video/audio streams, convert to MP3, and run audio/video utilities. These binaries are not bundled inside the <code>.nvda-addon</code> file to keep the add-on package lightweight.
+  MediaForge relies on <strong>yt-dlp</strong> to fetch media metadata, download media, and retrieve subtitles, and on <strong>FFmpeg</strong> to merge video/audio streams, convert to MP3, and run audio/video utilities. These binaries are not bundled inside the <code>.nvda-addon</code> file to keep the add-on package lightweight and avoid modifying the NVDA add-on directory during updates.
 </p>
 
-<h3>Using a <code>bin.zip</code> Package</h3>
+<h3>Recommended Location (<code>%LOCALAPPDATA%\MediaForge\bin</code>)</h3>
 <ol>
-  <li>Place <code>yt-dlp.exe</code> and <code>ffmpeg.exe</code> inside a folder named <code>bin</code>, then archive it as <code>bin.zip</code>.</li>
-  <li>After installing the add-on in NVDA, extract <code>bin.zip</code> into the add-on folder:
-    <pre>%appdata%\nvda\addons\MediaForge</pre>
+  <li>Place <code>yt-dlp.exe</code> and <code>ffmpeg.exe</code> inside a folder named <code>bin</code> (with no nested subfolders), then archive it as <code>bin.zip</code> if distributing separately.</li>
+  <li>Extract <code>bin.zip</code> into the dedicated MediaForge local app data folder:
+    <pre>%LOCALAPPDATA%\MediaForge</pre>
   </li>
-  <li>Verify that both executables are in place:
+  <li>Verify that both executables are directly inside the <code>bin</code> folder:
     <ul>
-      <li><code>%appdata%\nvda\addons\MediaForge\bin\yt-dlp.exe</code></li>
-      <li><code>%appdata%\nvda\addons\MediaForge\bin\ffmpeg.exe</code></li>
+      <li><code>%LOCALAPPDATA%\MediaForge\bin\yt-dlp.exe</code></li>
+      <li><code>%LOCALAPPDATA%\MediaForge\bin\ffmpeg.exe</code></li>
     </ul>
   </li>
 </ol>
 
 <div class="note">
-  <strong>Updating the add-on:</strong> When installing a newer <code>.nvda-addon</code> build, check <code>%appdata%\nvda\addons\MediaForge\bin</code> afterward and restore or re-extract the <code>bin</code> folder if the update removes it.
+  <strong>Updating the add-on:</strong> Because <code>%LOCALAPPDATA%\MediaForge\bin</code> sits outside the NVDA add-on folder, your <code>yt-dlp.exe</code> and <code>ffmpeg.exe</code> binaries stay intact across add-on updates without needing to copy them again.
 </div>
 
 <h3>Other Recognized Locations</h3>
 <p>
-  MediaForge also looks for <code>yt-dlp.exe</code> and <code>ffmpeg.exe</code> in:
+  If not found in <code>%LOCALAPPDATA%\MediaForge\bin</code>, MediaForge also checks:
 </p>
 <ul>
-  <li><code>%USERPROFILE%\MediaForge\bin\</code> (for example, <code>C:\Users\YourName\MediaForge\bin\</code>).</li>
-  <li>Directories listed in Windows <strong>Environment Variables (PATH)</strong>.</li>
   <li>Custom paths set in the add-on configuration.</li>
+  <li><code>%USERPROFILE%\MediaForge\bin\</code> (for example, <code>C:\Users\YourName\MediaForge\bin\</code>).</li>
+  <li>The add-on <code>bin</code> folder if present.</li>
+  <li>Directories listed in Windows <strong>Environment Variables (PATH)</strong>.</li>
 </ul>
 
 <h2>Assigning a Shortcut in Input Gestures</h2>
@@ -120,18 +121,18 @@
 <ol>
   <li>Press <kbd>NVDA+N</kbd> to open the NVDA menu.</li>
   <li>Select <strong>Preferences</strong> &gt; <strong>Input gestures...</strong></li>
-  <li>Expand the <strong>YouTube Downloader</strong> category (or type to filter).</li>
-  <li>Select the command to open the add-on dialog.</li>
+  <li>Expand the <strong>MediaForge</strong> category (or type to filter).</li>
+  <li>Select the command to open the add-on main menu.</li>
   <li>Press <strong>Add</strong>, press your preferred key combination (such as <kbd>NVDA+Alt+M</kbd>), and press <strong>OK</strong>.</li>
 </ol>
 
 <p>
-  You can also open the add-on anytime from <kbd>NVDA+N</kbd> &gt; <strong>Tools</strong> &gt; <strong>YouTube Downloader...</strong> (or its updated menu label).
+  You can also open MediaForge anytime from <kbd>NVDA+N</kbd> &gt; <strong>Tools</strong> &gt; <strong>MediaForge</strong>.
 </p>
 
 <h2>Output Folder</h2>
 <p>
-  By default, MediaForge creates <code>Downloads\MediaForge</code> with subfolders for downloaded video, audio, and processed utility files. Each dialog also provides an <strong>Open Output Folder</strong> button for quick access.
+  By default, MediaForge creates <code>Downloads\MediaForge</code> with subfolders for downloaded video (<code>video</code>), audio (<code>audio</code>), subtitles/transcripts (<code>subtitles</code>), and processed utility files. Each dialog also provides an <strong>Open Output Folder</strong> button for quick access.
 </p>
 
 </body>

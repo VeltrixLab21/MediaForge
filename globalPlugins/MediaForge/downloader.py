@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import threading
 from dataclasses import dataclass
-from typing import Callable, Optional
+from typing import Callable, List, Optional
 from logHandler import log
 
 from . import config_manager
@@ -117,25 +117,62 @@ def formatDuration(seconds: Optional[int]) -> str:
 	return f"{minutes:02d}:{secs:02d}"
 
 
-def resolveExecutable(toolName: str, configuredPath: str = "") -> Optional[str]:
-	"""Locate an executable ('yt-dlp' or 'ffmpeg') from config, add-on bin, user dir, or PATH."""
-	candidates = []
-	if configuredPath and configuredPath.strip():
-		candidates.append(configuredPath.strip())
+def _candidateExeNames(toolName: str) -> List[str]:
+	"""Return standard and fallback executable filenames for a tool."""
+	clean = (toolName or "").strip()
+	lower = clean.lower()
+	if os.name != "nt":
+		return [clean] if clean else []
 
-	exeName = f"{toolName}.exe" if os.name == "nt" else toolName
-	addonDir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-	candidates.append(os.path.join(addonDir, "bin", exeName))
+	if lower in ("yt-dlp", "yt-dlp.exe", "yt dlp", "yt dlp.exe"):
+		return ["yt-dlp.exe", "yt dlp.exe", "yt-dlp", "yt dlp"]
+	if lower in ("ffmpeg", "ffmpeg.exe", "fmpeg", "fmpeg.exe"):
+		return ["ffmpeg.exe", "fmpeg.exe", "ffmpeg", "fmpeg"]
+
+	if lower.endswith(".exe"):
+		return [clean, clean[:-4]]
+	return [f"{clean}.exe", clean]
+
+
+def resolveExecutable(toolName: str, configuredPath: str = "") -> Optional[str]:
+	"""Locate an executable ('yt-dlp' or 'ffmpeg') from config, %LOCALAPPDATA%, user dir, add-on bin, or PATH."""
+	if configuredPath and configuredPath.strip():
+		expandedCfg = os.path.expandvars(os.path.expanduser(configuredPath.strip().strip('"')))
+		if os.path.isfile(expandedCfg):
+			return expandedCfg
+
+	exeNames = _candidateExeNames(toolName)
+	searchDirs: List[str] = []
+
+	localAppData = os.environ.get("LOCALAPPDATA") or ""
+	if not localAppData:
+		expandedLocal = os.path.expandvars(r"%LOCALAPPDATA%")
+		if expandedLocal and "LOCALAPPDATA" not in expandedLocal:
+			localAppData = expandedLocal
+	if localAppData:
+		searchDirs.append(os.path.join(localAppData, "MediaForge", "bin"))
 
 	userProfile = os.environ.get("USERPROFILE") or os.path.expanduser("~")
-	candidates.append(os.path.join(userProfile, "MediaForge", "bin", exeName))
+	if userProfile:
+		searchDirs.append(os.path.join(userProfile, "MediaForge", "bin"))
 
-	for candidate in candidates:
-		if os.path.isfile(candidate):
-			return candidate
+	addonDir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+	searchDirs.append(os.path.join(addonDir, "bin"))
 
-	foundInPath = shutil.which(toolName) or shutil.which(exeName)
-	return foundInPath
+	for folder in searchDirs:
+		if not folder or not os.path.isdir(folder):
+			continue
+		for exeName in exeNames:
+			candidate = os.path.join(folder, exeName)
+			if os.path.isfile(candidate):
+				return candidate
+
+	for exeName in exeNames:
+		foundInPath = shutil.which(exeName)
+		if foundInPath:
+			return foundInPath
+
+	return None
 
 
 def classifyErrorMessage(stderrText: str, stdoutText: str = "", returnCode: Optional[int] = None) -> str:
